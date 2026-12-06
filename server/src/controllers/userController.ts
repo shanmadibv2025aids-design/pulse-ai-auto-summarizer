@@ -3,6 +3,7 @@ import type { RequestHandler } from 'express'
 import mongoose from 'mongoose'
 
 import { User } from '../models/User.js'
+import { disconnectUserSockets } from '../services/socketService.js'
 
 import type {
   UpdateUserInput,
@@ -84,6 +85,10 @@ export const updateUser: RequestHandler = async (req, res) => {
     return
   }
 
+  if (!user.isActive) {
+    disconnectUserSockets(user._id.toString())
+  }
+
   res.status(200).json({
     success: true,
     message: 'User updated successfully',
@@ -120,6 +125,8 @@ export const deleteUser: RequestHandler = async (req, res) => {
     })
     return
   }
+
+  disconnectUserSockets(user._id.toString())
 
   res.status(200).json({
     success: true,

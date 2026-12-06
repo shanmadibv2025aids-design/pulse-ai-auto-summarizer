@@ -1,5 +1,5 @@
 
-export type UserRole = 'admin' | 'member'
+export type UserRole = 'admin' | 'member' | 'manager'
 
 export interface AuthUser {
   id: string

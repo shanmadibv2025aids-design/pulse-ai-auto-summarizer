@@ -1,100 +1,151 @@
-
 import {
   CheckCircle2,
-  FileText,
-  FolderPlus,
-  UserPlus,
-  MessageSquare,
+  PlusCircle,
+  RefreshCw,
+  Trash2,
+  Activity,
 } from 'lucide-react'
 
-const activities = [
+import { useSocket } from '../context/socketContext'
+import type { ActivityType } from '../types/realtime'
+import { formatRelativeTime } from '../utils/formatRelativeTime'
+
+const activityMeta: Record<
+  ActivityType,
   {
-    id: 1,
-    title: 'Task completed',
-    description: 'Workspace setup was marked as completed.',
-    time: '10 minutes ago',
+    label: string
+    icon: typeof CheckCircle2
+    color: string
+    badge: string
+  }
+> = {
+  task_created: {
+    label: 'Created',
+    icon: PlusCircle,
+    color: 'text-blue-600 bg-blue-50',
+    badge: 'bg-blue-50 text-blue-700',
+  },
+  task_updated: {
+    label: 'Updated',
+    icon: RefreshCw,
+    color: 'text-violet-600 bg-violet-50',
+    badge: 'bg-violet-50 text-violet-700',
+  },
+  task_completed: {
+    label: 'Completed',
     icon: CheckCircle2,
     color: 'text-emerald-600 bg-emerald-50',
+    badge: 'bg-emerald-50 text-emerald-700',
   },
-  {
-    id: 2,
-    title: 'New project created',
-    description: 'A new project was added to the workspace.',
-    time: '1 hour ago',
-    icon: FolderPlus,
-    color: 'text-blue-600 bg-blue-50',
+  task_deleted: {
+    label: 'Deleted',
+    icon: Trash2,
+    color: 'text-red-600 bg-red-50',
+    badge: 'bg-red-50 text-red-700',
   },
-  {
-    id: 3,
-    title: 'Document uploaded',
-    description: 'A project document was uploaded.',
-    time: '3 hours ago',
-    icon: FileText,
-    color: 'text-violet-600 bg-violet-50',
-  },
-  {
-    id: 4,
-    title: 'Team member added',
-    description: 'A new member joined the workspace.',
-    time: 'Yesterday',
-    icon: UserPlus,
-    color: 'text-amber-600 bg-amber-50',
-  },
-  {
-    id: 5,
-    title: 'Discussion updated',
-    description: 'A project discussion received an update.',
-    time: 'Yesterday',
-    icon: MessageSquare,
-    color: 'text-pink-600 bg-pink-50',
-  },
-]
+}
 
-function ActivityFeed() {
+interface ActivityFeedProps {
+  limit?: number
+}
+
+function ActivityFeed({ limit }: ActivityFeedProps) {
+  const { activities, status } = useSocket()
+
+  const visibleActivities =
+    typeof limit === 'number' ? activities.slice(0, limit) : activities
+
   return (
-    <section className="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm">
-      <div className="flex items-center justify-between mb-6">
+    <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+      <div className="mb-6 flex items-center justify-between gap-2">
         <div>
-          <h2 className="font-bold text-slate-900">
-            Recent Activity
-          </h2>
-          <p className="text-xs text-slate-500 mt-1">
-            Latest workspace updates
+          <h2 className="font-bold text-slate-900">Recent Activity</h2>
+          <p className="mt-1 text-xs text-slate-500">
+            Live task updates across PulseWorks
           </p>
         </div>
 
-        <span className="text-xs font-medium text-blue-600">
-          Live feed preview
+        <span
+          className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium ${
+            status === 'connected'
+              ? 'bg-emerald-50 text-emerald-700'
+              : status === 'error'
+                ? 'bg-red-50 text-red-700'
+                : 'bg-slate-100 text-slate-600'
+          }`}
+        >
+          <span
+            className={`h-1.5 w-1.5 rounded-full ${
+              status === 'connected'
+                ? 'animate-pulse bg-emerald-500'
+                : status === 'error'
+                  ? 'bg-red-500'
+                  : 'bg-slate-400'
+            }`}
+          />
+          {status === 'connected'
+            ? 'Live'
+            : status === 'connecting'
+              ? 'Connecting'
+              : 'Offline'}
         </span>
       </div>
 
-      <div className="space-y-5">
-        {activities.map((activity) => {
-          const Icon = activity.icon
+      {visibleActivities.length === 0 ? (
+        <div className="rounded-xl border border-dashed border-slate-200 bg-slate-50/60 px-4 py-8 text-center">
+          <Activity size={24} className="mx-auto text-slate-400" />
+          <p className="mt-3 text-sm font-medium text-slate-700">
+            No workspace activity yet
+          </p>
+          <p className="mt-1 text-xs text-slate-500">
+            Create, update, or complete a task to see live updates here.
+          </p>
+        </div>
+      ) : (
+        <div className="max-h-[420px] space-y-4 overflow-y-auto pr-1">
+          {visibleActivities.map((activity) => {
+            const meta = activityMeta[activity.type]
+            const Icon = meta.icon
 
-          return (
-            <div key={activity.id} className="flex gap-3">
-              <div className={`w-10 h-10 rounded-xl flex-shrink-0 flex items-center justify-center ${activity.color}`}>
-                <Icon size={18} />
+            return (
+              <div
+                key={activity.id}
+                className="flex gap-3 rounded-xl p-2 transition hover:bg-slate-50"
+              >
+                <div
+                  className={`flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-xl ${meta.color}`}
+                >
+                  <Icon size={18} />
+                </div>
+
+                <div className="min-w-0 flex-1">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span
+                      className={`rounded-full px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide ${meta.badge}`}
+                    >
+                      {meta.label}
+                    </span>
+
+                    {activity.priority && (
+                      <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-medium text-slate-600">
+                        {activity.priority}
+                      </span>
+                    )}
+                  </div>
+
+                  <p className="mt-1.5 break-words text-sm font-medium text-slate-800">
+                    {activity.message}
+                  </p>
+
+                  <p className="mt-1 text-[11px] text-slate-400">
+                    {formatRelativeTime(activity.createdAt)}
+                  </p>
+                </div>
               </div>
-
-              <div className="min-w-0 flex-1">
-                <h3 className="text-sm font-semibold text-slate-800">
-                  {activity.title}
-                </h3>
-
-                <p className="text-xs text-slate-500 mt-1">
-                  {activity.description}
-                </p>
-
-                <p className="text-[11px] text-slate-400 mt-2">
-                  {activity.time}
-                </p>
-              </div>
-            </div>
-          )
-        })}
-      </div>
+            )
+          })}
+        </div>
+      )}
     </section>
   )
 }

@@ -4,6 +4,7 @@ import mongoose from 'mongoose'
 
 import { Task } from '../models/Task.js'
 import { User } from '../models/User.js'
+import { emitTaskActivity } from '../services/socketService.js'
 
 import type {
   CreateTaskInput,
@@ -58,6 +59,20 @@ export const createTask: RequestHandler = async (req, res) => {
     assigneeName: taskData.assigneeName,
     assignedTo: taskData.assignedTo ?? null,
     createdBy: currentUser._id,
+  })
+
+  void emitTaskActivity({
+    type: 'task_created',
+    task: {
+      id: task._id.toString(),
+      title: task.title,
+      status: task.status,
+      priority: task.priority,
+    },
+    actor: {
+      id: currentUser._id.toString(),
+      name: currentUser.name,
+    },
   })
 
   res.status(201).json({
@@ -212,6 +227,21 @@ export const updateTask: RequestHandler = async (req, res) => {
           ],
         }
 
+  const existingTask = await Task.findOne({
+    _id: taskId,
+    ...accessFilter,
+  })
+    .select('status')
+    .lean()
+
+  if (!existingTask) {
+    res.status(404).json({
+      success: false,
+      message: 'Task not found',
+    })
+    return
+  }
+
   const task = await Task.findOneAndUpdate(
     {
       _id: taskId,
@@ -231,6 +261,25 @@ export const updateTask: RequestHandler = async (req, res) => {
     })
     return
   }
+
+  const activityType =
+    existingTask.status !== 'Completed' && task.status === 'Completed'
+      ? 'task_completed'
+      : 'task_updated'
+
+  void emitTaskActivity({
+    type: activityType,
+    task: {
+      id: task._id.toString(),
+      title: task.title,
+      status: task.status,
+      priority: task.priority,
+    },
+    actor: {
+      id: currentUser._id.toString(),
+      name: currentUser.name,
+    },
+  })
 
   res.status(200).json({
     success: true,
@@ -282,6 +331,20 @@ export const deleteTask: RequestHandler = async (req, res) => {
     })
     return
   }
+
+  void emitTaskActivity({
+    type: 'task_deleted',
+    task: {
+      id: task._id.toString(),
+      title: task.title,
+      status: task.status,
+      priority: task.priority,
+    },
+    actor: {
+      id: currentUser._id.toString(),
+      name: currentUser.name,
+    },
+  })
 
   res.status(200).json({
     success: true,

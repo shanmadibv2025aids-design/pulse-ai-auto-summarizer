@@ -3,6 +3,7 @@ import { useState } from 'react'
 import {
   LayoutDashboard,
   CheckSquare,
+  MessageSquare,
   FolderKanban,
   FileText,
   Users,
@@ -24,6 +25,7 @@ interface SidebarProps {
 const navigationItems = [
   { label: 'Dashboard', icon: LayoutDashboard },
   { label: 'My Tasks', icon: CheckSquare },
+  { label: 'Workspace Chat', icon: MessageSquare },
   { label: 'Projects', icon: FolderKanban },
   { label: 'Documents', icon: FileText },
   { label: 'Team Members', icon: Users },

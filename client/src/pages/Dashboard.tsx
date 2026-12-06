@@ -11,9 +11,11 @@ import {
 import StatCard from '../components/StatCard'
 import ProjectCard from '../components/ProjectCard'
 import ActivityFeed from '../components/ActivityFeed'
+import WorkspaceChat from '../components/WorkspaceChat'
 
 interface DashboardProps {
   onCreateNew: () => void
+  onOpenChat?: () => void
 }
 
 const stats = [
@@ -89,7 +91,7 @@ const projects = [
   },
 ]
 
-function Dashboard({ onCreateNew }: DashboardProps) {
+function Dashboard({ onCreateNew, onOpenChat }: DashboardProps) {
   const formattedDate = new Intl.DateTimeFormat('en-IN', {
     weekday: 'long',
     day: 'numeric',
@@ -145,36 +147,43 @@ function Dashboard({ onCreateNew }: DashboardProps) {
         </div>
       </section>
 
-      {/* PROJECTS AND ACTIVITY */}
+      {/* PROJECTS, CHAT AND LIVE ACTIVITY */}
       <div className="grid grid-cols-1 xl:grid-cols-3 gap-6">
-        <section className="xl:col-span-2">
-          <div className="flex items-center justify-between mb-4">
-            <div>
-              <h2 className="text-lg font-bold text-slate-900">
-                Recent Projects
-              </h2>
+        <div className="space-y-6 xl:col-span-2">
+          <section>
+            <div className="flex items-center justify-between mb-4">
+              <div>
+                <h2 className="text-lg font-bold text-slate-900">
+                  Recent Projects
+                </h2>
 
-              <p className="text-xs text-slate-500 mt-1">
-                Track your team's project progress
-              </p>
+                <p className="text-xs text-slate-500 mt-1">
+                  Track your team's project progress
+                </p>
+              </div>
+
+              <button
+                type="button"
+                className="flex items-center gap-1 text-sm text-blue-600 font-semibold hover:text-blue-700"
+              >
+                View all <ArrowRight size={16} />
+              </button>
             </div>
 
-            <button
-              type="button"
-              className="flex items-center gap-1 text-sm text-blue-600 font-semibold hover:text-blue-700"
-            >
-              View all <ArrowRight size={16} />
-            </button>
-          </div>
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+              {projects.map((project) => (
+                <ProjectCard key={project.name} {...project} />
+              ))}
+            </div>
+          </section>
 
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-            {projects.map((project) => (
-              <ProjectCard key={project.name} {...project} />
-            ))}
-          </div>
-        </section>
+          <WorkspaceChat
+            compact
+            {...(onOpenChat ? { onOpenFullChat: onOpenChat } : {})}
+          />
+        </div>
 
-        <ActivityFeed />
+        <ActivityFeed limit={10} />
       </div>
     </div>
   )

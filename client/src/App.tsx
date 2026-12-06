@@ -4,9 +4,11 @@ import { useEffect, useState } from 'react'
 import Navbar from './components/Navbar'
 import Sidebar from './components/Sidebar'
 import SystemBanner from './components/SystemBanner'
+import NotificationToast from './components/NotificationToast'
 
 import Dashboard from './pages/Dashboard'
 import Tasks from './pages/Tasks'
+import WorkspaceChatPage from './pages/WorkspaceChatPage'
 import Analytics from './pages/Analytics'
 import Settings from './pages/Settings'
 import Login from './pages/Login'
@@ -197,7 +199,12 @@ function App() {
   const renderPage = () => {
     switch (activePage) {
       case 'Dashboard':
-        return <Dashboard onCreateNew={handleCreateNew} />
+        return (
+          <Dashboard
+            onCreateNew={handleCreateNew}
+            onOpenChat={() => setActivePage('Workspace Chat')}
+          />
+        )
 
       case 'My Tasks':
         if (isLoadingTasks) {
@@ -243,6 +250,9 @@ function App() {
             onCreateFormOpened={() => setOpenCreateForm(false)}
           />
         )
+
+      case 'Workspace Chat':
+        return <WorkspaceChatPage />
 
       case 'Analytics':
         return <Analytics />
@@ -299,6 +309,10 @@ function App() {
       <Navbar
         user={user}
         onLogout={logout}
+        onNavigate={(page) => {
+          setActivePage(page)
+          setSidebarOpen(false)
+        }}
       />
 
       <div className="flex">
@@ -337,6 +351,8 @@ function App() {
           {renderPage()}
         </main>
       </div>
+
+      <NotificationToast />
     </div>
   )
 }

@@ -9,16 +9,32 @@ import {
   UserRound,
   Settings,
   LogOut,
+  CheckCheck,
+  Trash2,
+  MessageSquare,
+  CheckCircle2,
 } from 'lucide-react'
 
 import type { AuthUser } from '../types/auth'
+import { useSocket } from '../context/socketContext'
+import { formatRelativeTime } from '../utils/formatRelativeTime'
 
 interface NavbarProps {
   user: AuthUser
   onLogout: () => Promise<void>
+  onNavigate?: (page: string) => void
 }
 
-function Navbar({ user, onLogout }: NavbarProps) {
+function Navbar({ user, onLogout, onNavigate }: NavbarProps) {
+  const {
+    notifications,
+    unreadCount,
+    status,
+    markNotificationRead,
+    markAllNotificationsRead,
+    clearNotifications,
+  } = useSocket()
+
   const [menuOpen, setMenuOpen] = useState(false)
   const [searchOpen, setSearchOpen] = useState(false)
   const [notificationsOpen, setNotificationsOpen] = useState(false)
@@ -95,6 +111,33 @@ function Navbar({ user, onLogout }: NavbarProps) {
 
           <div className="flex items-center gap-2 md:gap-5">
 
+            {/* LIVE SOCKET STATUS */}
+
+            <span
+              className={`hidden items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-medium lg:inline-flex ${
+                status === 'connected'
+                  ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-300'
+                  : status === 'error'
+                    ? 'border-red-500/30 bg-red-500/10 text-red-300'
+                    : 'border-slate-600 bg-slate-800 text-slate-300'
+              }`}
+            >
+              <span
+                className={`h-1.5 w-1.5 rounded-full ${
+                  status === 'connected'
+                    ? 'animate-pulse bg-emerald-400'
+                    : status === 'error'
+                      ? 'bg-red-400'
+                      : 'bg-amber-400'
+                }`}
+              />
+              {status === 'connected'
+                ? 'Live'
+                : status === 'error'
+                  ? 'Socket Error'
+                  : 'Connecting'}
+            </span>
+
             {/* MOBILE SEARCH */}
 
             <button
@@ -111,25 +154,122 @@ function Navbar({ user, onLogout }: NavbarProps) {
             <div className="relative">
               <button
                 type="button"
-                onClick={() => setNotificationsOpen(!notificationsOpen)}
+                onClick={() => {
+                  setNotificationsOpen(!notificationsOpen)
+                  setProfileOpen(false)
+                }}
                 className="relative rounded-xl p-2.5 text-slate-300 transition hover:bg-slate-700"
                 aria-label="Notifications"
                 aria-expanded={notificationsOpen}
               >
                 <Bell size={21} />
 
-                <span className="absolute right-1.5 top-1.5 h-2 w-2 rounded-full border border-[#101B31] bg-red-500" />
+                {unreadCount > 0 && (
+                  <span className="absolute -right-0.5 -top-0.5 flex h-5 min-w-5 items-center justify-center rounded-full border-2 border-[#101B31] bg-red-500 px-1 text-[10px] font-bold text-white">
+                    {unreadCount > 9 ? '9+' : unreadCount}
+                  </span>
+                )}
               </button>
 
               {notificationsOpen && (
-                <div className="absolute right-0 top-14 w-72 rounded-xl border border-slate-200 bg-white p-4 text-slate-800 shadow-xl">
-                  <h3 className="text-sm font-semibold">
-                    Notifications
-                  </h3>
+                <div className="absolute right-0 top-14 w-80 rounded-2xl border border-slate-200 bg-white p-4 text-slate-800 shadow-xl sm:w-96">
+                  <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+                    <div className="flex items-center gap-2">
+                      <h3 className="text-sm font-semibold text-slate-900">
+                        Notifications
+                      </h3>
+                      {unreadCount > 0 && (
+                        <span className="rounded-full bg-blue-50 px-2 py-0.5 text-[11px] font-semibold text-blue-700">
+                          {unreadCount} new
+                        </span>
+                      )}
+                    </div>
 
-                  <p className="mt-3 text-sm text-slate-500">
-                    You're all caught up!
-                  </p>
+                    {notifications.length > 0 && (
+                      <div className="flex items-center gap-2">
+                        <button
+                          type="button"
+                          onClick={markAllNotificationsRead}
+                          className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-medium text-blue-600 hover:bg-blue-50"
+                          title="Mark all as read"
+                        >
+                          <CheckCheck size={14} />
+                          Read all
+                        </button>
+
+                        <button
+                          type="button"
+                          onClick={clearNotifications}
+                          className="rounded-lg p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-600"
+                          aria-label="Clear notifications"
+                          title="Clear all"
+                        >
+                          <Trash2 size={14} />
+                        </button>
+                      </div>
+                    )}
+                  </div>
+
+                  {notifications.length === 0 ? (
+                    <p className="py-6 text-center text-sm text-slate-500">
+                      You&apos;re all caught up!
+                    </p>
+                  ) : (
+                    <div className="mt-3 max-h-80 space-y-2 overflow-y-auto pr-1">
+                      {notifications.map((item) => {
+                        const ItemIcon =
+                          item.category === 'chat'
+                            ? MessageSquare
+                            : item.category === 'task'
+                              ? CheckCircle2
+                              : Bell
+
+                        return (
+                          <button
+                            key={item.id}
+                            type="button"
+                            onClick={() => markNotificationRead(item.id)}
+                            className={`flex w-full items-start gap-3 rounded-xl p-2.5 text-left transition ${
+                              item.read
+                                ? 'bg-white hover:bg-slate-50'
+                                : 'bg-blue-50/60 hover:bg-blue-50'
+                            }`}
+                          >
+                            <div
+                              className={`mt-0.5 flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-lg ${
+                                item.category === 'chat'
+                                  ? 'bg-blue-100 text-blue-600'
+                                  : item.category === 'task'
+                                    ? 'bg-emerald-100 text-emerald-600'
+                                    : 'bg-indigo-100 text-indigo-600'
+                              }`}
+                            >
+                              <ItemIcon size={15} />
+                            </div>
+
+                            <div className="min-w-0 flex-1">
+                              <div className="flex items-center justify-between gap-2">
+                                <p className="truncate text-xs font-semibold text-slate-900">
+                                  {item.title}
+                                </p>
+                                {!item.read && (
+                                  <span className="h-2 w-2 flex-shrink-0 rounded-full bg-blue-600" />
+                                )}
+                              </div>
+
+                              <p className="mt-0.5 break-words text-xs text-slate-600">
+                                {item.message}
+                              </p>
+
+                              <p className="mt-1 text-[10px] text-slate-400">
+                                {formatRelativeTime(item.createdAt)}
+                              </p>
+                            </div>
+                          </button>
+                        )
+                      })}
+                    </div>
+                  )}
                 </div>
               )}
             </div>
@@ -241,13 +381,24 @@ function Navbar({ user, onLogout }: NavbarProps) {
 
         {menuOpen && (
           <div className="space-y-2 border-t border-slate-700 py-4 md:hidden">
-            {['Dashboard', 'My Tasks', 'Documents', 'Team Members', 'Analytics', 'Settings'].map(
+            {[
+              'Dashboard',
+              'My Tasks',
+              'Workspace Chat',
+              'Documents',
+              'Team Members',
+              'Analytics',
+              'Settings',
+            ].map(
               (item) => (
                 <button
                   key={item}
                   type="button"
                   className="block w-full rounded-lg px-4 py-3 text-left text-sm text-slate-300 hover:bg-slate-700 hover:text-white"
-                  onClick={() => setMenuOpen(false)}
+                  onClick={() => {
+                    onNavigate?.(item)
+                    setMenuOpen(false)
+                  }}
                 >
                   {item}
                 </button>
