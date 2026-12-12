@@ -4,7 +4,7 @@ import multer from 'multer'
 
 export const errorMiddleware: ErrorRequestHandler = (
   error,
-  _req,
+  req,
   res,
   _next
 ): void => {
@@ -18,23 +18,31 @@ export const errorMiddleware: ErrorRequestHandler = (
       ? error.message
       : 'An unexpected error occurred.'
 
+  const isDocumentUpload = req.originalUrl.startsWith('/api/documents')
+
   // Multer upload errors
   if (error instanceof multer.MulterError) {
     switch (error.code) {
       case 'LIMIT_FILE_SIZE':
         statusCode = 413
-        message = 'Image size cannot exceed 5 MB.'
+        message = isDocumentUpload
+          ? 'Document size cannot exceed 10 MB.'
+          : 'Image size cannot exceed 5 MB.'
         break
 
       case 'LIMIT_FILE_COUNT':
       case 'LIMIT_UNEXPECTED_FILE':
         statusCode = 400
-        message = 'Only one image file is allowed per upload.'
+        message = isDocumentUpload
+          ? 'Only one document file is allowed per upload.'
+          : 'Only one image file is allowed per upload.'
         break
 
       default:
         statusCode = 400
-        message = 'Image upload failed. Please check the uploaded file.'
+        message = isDocumentUpload
+          ? 'Document upload failed. Please check the uploaded file.'
+          : 'Image upload failed. Please check the uploaded file.'
     }
   }
 

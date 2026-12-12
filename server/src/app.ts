@@ -11,6 +11,7 @@ import taskRoutes from './routes/taskRoutes.js'
 import userRoutes from './routes/userRoutes.js'
 import authRoutes from './routes/authRoutes.js'
 import aiRoutes from './routes/aiRoutes.js'
+import documentRoutes from './routes/documentRoutes.js'
 
 import { notFoundMiddleware } from './middleware/notFoundMiddleware.js'
 import { errorMiddleware } from './middleware/errorMiddleware.js'
@@ -72,6 +73,9 @@ app.use('/api/users', userRoutes)
 
 // AI API routes
 app.use('/api/ai', aiRoutes)
+
+// Document RAG Q&A API routes
+app.use('/api/documents', documentRoutes)
 
 // Handle unknown routes
 app.use(notFoundMiddleware)

@@ -50,6 +50,37 @@ const envSchema = z.object({
     .string()
     .min(1, 'OpenRouter model is required')
     .default('openrouter/free'),
+
+  VECTOR_STORE: z
+    .enum(['mongodb', 'pinecone'])
+    .default('mongodb'),
+
+  MONGODB_VECTOR_INDEX: z
+    .string()
+    .min(1)
+    .default('document_chunks_vector_index'),
+
+  EMBEDDING_PROVIDER: z
+    .enum(['auto', 'openrouter', 'local'])
+    .default('auto'),
+
+  OPENROUTER_EMBEDDING_MODEL: z
+    .string()
+    .min(1)
+    .default('nvidia/nemotron-3.5-embed-1b:free'),
+
+  PINECONE_API_KEY: z.string().optional(),
+
+  PINECONE_INDEX_HOST: z
+    .string()
+    .url('PINECONE_INDEX_HOST must be a valid URL')
+    .optional()
+    .or(z.literal('')),
+
+  PINECONE_NAMESPACE: z
+    .string()
+    .min(1)
+    .default('pulseworks-docs'),
 })
 
 const parsedEnv = envSchema.safeParse(process.env)

@@ -9,6 +9,7 @@ import NotificationToast from './components/NotificationToast'
 import Dashboard from './pages/Dashboard'
 import Tasks from './pages/Tasks'
 import WorkspaceChatPage from './pages/WorkspaceChatPage'
+import Documents from './pages/Documents'
 import Analytics from './pages/Analytics'
 import Settings from './pages/Settings'
 import Login from './pages/Login'
@@ -253,6 +254,9 @@ function App() {
 
       case 'Workspace Chat':
         return <WorkspaceChatPage />
+
+      case 'Documents':
+        return <Documents />
 
       case 'Analytics':
         return <Analytics />
